@@ -16,44 +16,134 @@
     <title>네이버 자동 예약 도우미</title>
     <script>
       /* ONE store H5 SDK v1.2.0 (원스토어 등록 대비, 없어도 동작) */
+      /*
+        함수: 이름 없는 즉시 실행 함수(IIFE)()
+        하는 일: 원스토어 H5 SDK 연결용 다리(bridge)를 만들고, SDK를 비동기로 불러와 초기화한다.
+        입력: 없음 (전역 window, setTimeout, 동적 import 사용). 출력: 없음 (window.__onestoreBridge에 bridge를 노출한다).
+        주의: SDK 로딩·초기화가 실패해도 앱 본동작은 계속되어야 하므로 오류를 삼킨다.
+      */
       (function () {
         var resolveReady;
         var bridge = {
           sdk: null,
           initialized: false,
-          gameReady: new Promise(function (r) {
+          gameReady: new Promise(
+          /*
+            함수: 이름 없는 Promise 실행 함수(r) — gameReady 완료 신호 보관
+            하는 일: Promise의 resolve 함수를 바깥 변수 resolveReady에 저장해 둔다.
+            입력: r — Promise가 넘겨주는 resolve 함수. 출력: 없음 (resolveReady에 r를 저장한다).
+            주의: Promise 실행 함수는 생성 시 바로 실행되므로 resolveReady는 곧바로 채워진다.
+          */
+          function (r) {
             resolveReady = r;
           }),
-          markGameReady: function () {
+          markGameReady: 
+          /*
+            함수: markGameReady() — bridge 객체의 메서드
+            하는 일: 게임 준비 완료를 알려 resolveReady()로 gameReady Promise를 완료시킨다.
+            입력: 없음. 출력: 없음 (반환값 없음).
+            주의: 여러 번 불러도 Promise 완료는 한 번만 유효하다.
+          */
+          function () {
             resolveReady();
           },
         };
         window.__onestoreBridge = bridge;
-        setTimeout(function () {
+        setTimeout(
+        /*
+          함수: 이름 없는 setTimeout 콜백() — 30초 뒤 강제 준비 완료
+          하는 일: 30초가 지나면 resolveReady()를 불러 gameReady를 완료시킨다.
+          입력: 없음. 출력: 없음.
+          주의: SDK가 늦거나 실패해도 로딩이 영원히 멈추지 않게 하는 안전장치다.
+        */
+        function () {
           resolveReady();
         }, 30000);
         import("https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js")
-          .then(function (mod) {
+          .then(
+          /*
+            함수: 이름 없는 import().then 콜백(mod) — SDK 모듈 로드 성공 처리
+            하는 일: SDK를 만들어 bridge.sdk에 넣고 생명주기 이벤트를 등록한 뒤, 초기화와 로딩 진행률·게임 시작을 이어간다.
+            입력: mod — 동적 import로 불러온 SDK 모듈 (createSDK 포함). 출력: sdk.initializeAsync()로 이어지는 Promise 체인 (또는 undefined).
+            주의: 모듈 구조가 다르면 예외가 나며 바깥 catch가 삼킨다.
+          */
+          function (mod) {
             var sdk = mod.createSDK();
             bridge.sdk = sdk;
-            sdk.on("pause", function () {});
-            sdk.on("resume", function () {});
-            sdk.on("exit", function () {});
+            sdk.on("pause", 
+            /*
+              함수: 이름 없는 sdk.on("pause") 콜백()
+              하는 일: 일시정지 이벤트를 받지만 아무 동작도 하지 않는다.
+              입력: SDK가 넘기는 이벤트 인자 (사용 안 함). 출력: 없음.
+              주의: 빈 핸들러라 일시정지 시 타이머·소리가 멈추지 않는다.
+            */
+            function () {});
+            sdk.on("resume", 
+            /*
+              함수: 이름 없는 sdk.on("resume") 콜백()
+              하는 일: 재개 이벤트를 받지만 아무 동작도 하지 않는다.
+              입력: SDK가 넘기는 이벤트 인자 (사용 안 함). 출력: 없음.
+              주의: 빈 핸들러라 재개 시 따로 복구하는 동작이 없다.
+            */
+            function () {});
+            sdk.on("exit", 
+            /*
+              함수: 이름 없는 sdk.on("exit") 콜백()
+              하는 일: 종료 이벤트를 받지만 아무 동작도 하지 않는다.
+              입력: SDK가 넘기는 이벤트 인자 (사용 안 함). 출력: 없음.
+              주의: 빈 핸들러라 종료 시 저장·정리 동작이 없다.
+            */
+            function () {});
             if (sdk.onBackPressed)
-              sdk.onBackPressed(function () {
+              sdk.onBackPressed(
+              /*
+                함수: 이름 없는 sdk.onBackPressed 콜백()
+                하는 일: 뒤로가기 버튼 이벤트를 받아 false를 반환한다.
+                입력: SDK가 넘기는 이벤트 인자 (사용 안 함). 출력: false.
+                주의: onBackPressed가 있을 때만 등록되며, false 반환의 의미는 SDK 규약을 따른다.
+              */
+              function () {
                 return false;
               });
-            return sdk.initializeAsync().then(function (info) {
+            return sdk.initializeAsync().then(
+            /*
+              함수: 이름 없는 sdk.initializeAsync().then 콜백(info) — SDK 초기화 결과 처리
+              하는 일: 초기화 오류가 없으면 initialized를 true로 하고 로딩 진행률 50을 알린 뒤 gameReady를 기다린다.
+              입력: info — 초기화 결과 객체 (info.err로 오류 확인). 출력: 오류면 undefined, 아니면 gameReady.then(...) Promise.
+              주의: info가 없거나 err가 있으면 이후 단계를 진행하지 않는다.
+            */
+            function (info) {
               if (info && info.err) return;
               bridge.initialized = true;
               sdk.setLoadingProgress(50);
-              return bridge.gameReady.then(function () {
+              return bridge.gameReady.then(
+              /*
+                함수: 이름 없는 bridge.gameReady.then 콜백() — 준비 완료 후 게임 시작
+                하는 일: 게임 준비가 끝나면 로딩 진행률 100을 알리고 startGameAsync()를 호출한다.
+                입력: 없음 (gameReady 완료 값은 사용 안 함). 출력: startGameAsync().catch(...) Promise.
+                주의: markGameReady 또는 30초 타이머가 resolve해야 실행된다.
+              */
+              function () {
                 sdk.setLoadingProgress(100);
-                return sdk.startGameAsync().catch(function () {});
+                return sdk.startGameAsync().catch(
+                /*
+                  함수: 이름 없는 sdk.startGameAsync().catch 콜백() — 게임 시작 실패 처리
+                  하는 일: 게임 시작 실패를 받아 아무 동작 없이 삼킨다.
+                  입력: 오류 객체 (사용 안 함). 출력: 없음 (Promise는 완료 상태가 된다).
+                  주의: 실패 원인이 화면·로그에 남지 않는다.
+                */
+                function () {});
               });
             });
           })
-          .catch(function () {});
+          .catch(
+          /*
+            함수: 이름 없는 import().catch 콜백() — SDK 로딩·초기화 실패 처리
+            하는 일: SDK import·초기화 과정의 실패를 받아 아무 동작 없이 삼킨다.
+            입력: 오류 객체 (사용 안 함). 출력: 없음.
+            주의: SDK 없이도 앱이 동작해야 하므로 오류를 전파하지 않는다.
+          */
+          function () {});
       })();
     </script>
     <!-- 화면 모양 (CSS) -->
@@ -251,14 +341,32 @@
       var timer = null,
         armedTab = null,
         audioCtx = null;
+      /*
+        함수: $(id)
+        하는 일: id로 DOM 요소를 찾아 반환한다 (getElementById 축약).
+        입력: id — 요소 id 문자열. 출력: 해당 DOM 요소, 없으면 null.
+        주의: 없는 id면 null이 돌아오므로 호출 쪽에서 바로 .value 등을 쓰면 오류가 난다.
+      */
       function $(id) {
         return document.getElementById(id);
       }
+      /*
+        함수: save()
+        하는 일: items 배열을 JSON 문자열로 바꿔 localStorage의 "naver-reservations"에 저장한다.
+        입력: 없음 (전역 items 사용). 출력: 없음.
+        주의: 저장 실패(용량·권한 등)는 catch로 삼켜 조용히 넘어간다.
+      */
       function save() {
         try {
           localStorage.setItem("naver-reservations", JSON.stringify(items));
         } catch (e) {}
       }
+      /*
+        함수: render()
+        하는 일: 저장한 예약 목록을 #list에 다시 그린다. 비어 있으면 안내 문구를, 있으면 항목마다 이름·날짜·시간·인원·오픈 시간·주소와 선택/삭제 버튼을 만든다.
+        입력: 없음 (전역 items, selected 사용). 출력: 없음 (DOM 갱신).
+        주의: innerHTML을 비우고 새로 만들므로 기존 버튼 핸들러는 사라지고 새로 붙는다. 사용자 입력은 textContent로 넣어 HTML로 해석되지 않는다.
+      */
       function render() {
         var list = $("list");
         list.innerHTML = "";
@@ -266,7 +374,14 @@
           list.innerHTML = '<div class="note">아직 저장한 예약이 없어요</div>';
           return;
         }
-        items.forEach(function (it, i) {
+        items.forEach(
+        /*
+          함수: 이름 없는 items.forEach 콜백(it, i) — 예약 항목 하나 그리기
+          하는 일: 예약 하나의 div·제목·상세·선택/삭제 버튼을 만들어 목록에 붙인다.
+          입력: it — 예약 객체, i — items에서의 인덱스. 출력: 없음 (DOM에 항목 추가).
+          주의: it.url, it.people 등 필드가 없으면 undefined가 보일 수 있다. 클로저로 it와 i를 잡으므로 버튼 핸들러가 이 항목을 가리킨다.
+        */
+        function (it, i) {
           var div = document.createElement("div");
           div.className = "item";
           var b = document.createElement("b");
@@ -287,7 +402,14 @@
           var pick = document.createElement("button");
           pick.className = "sub";
           pick.textContent = "선택";
-          pick.onclick = function () {
+          pick.onclick = 
+          /*
+            함수: 이름 없는 pick.onclick 핸들러() — 선택 버튼 클릭
+            하는 일: 이 항목을 selected로 정하고 입력칸을 채우고 목록을 다시 그린 뒤 상태 문구를 바꾼다.
+            입력: 클릭 이벤트 (사용 안 함), 클로저의 it·i. 출력: 없음 (selected, 입력칸, 목록, 상태 문구 변경).
+            주의: render()를 다시 불러 ▶ 표시가 이 항목으로 옮겨간다.
+          */
+          function () {
             selected = i;
             fill(it);
             render();
@@ -296,7 +418,14 @@
           var del = document.createElement("button");
           del.className = "red";
           del.textContent = "삭제";
-          del.onclick = function () {
+          del.onclick = 
+          /*
+            함수: 이름 없는 del.onclick 핸들러() — 삭제 버튼 클릭
+            하는 일: 이 항목을 items에서 지우고 selected를 첫 항목(없으면 -1)으로 되돌린 뒤 저장하고 다시 그린다.
+            입력: 클릭 이벤트 (사용 안 함), 클로저의 i. 출력: 없음 (items, selected, localStorage, 목록 변경).
+            주의: 되돌리기·확인 창이 없어 누르면 바로 삭제·저장된다.
+          */
+          function () {
             items.splice(i, 1);
             selected = items.length ? 0 : -1;
             save();
@@ -310,6 +439,12 @@
           list.appendChild(div);
         });
       }
+      /*
+        함수: fill(it)
+        하는 일: 예약 객체의 값을 이름·주소·날짜·시간·인원·오픈 시간 입력칸에 채운다.
+        입력: it — 예약 객체. 출력: 없음 (입력칸 값 변경).
+        주의: 빈 값은 빈 문자열, 인원은 2로 기본값이 들어간다. it가 없으면 오류가 난다.
+      */
       function fill(it) {
         $("name").value = it.name || "";
         $("url").value = it.url || "";
@@ -318,10 +453,23 @@
         $("people").value = it.people || 2;
         $("openAt").value = it.openAt || "";
       }
+      /*
+        함수: setStatus(t)
+        하는 일: #status 요소의 글자를 t로 바꾼다.
+        입력: t — 보여줄 상태 문구 문자열. 출력: 없음.
+        주의: textContent라 HTML 태그는 글자로만 보인다.
+      */
       function setStatus(t) {
         $("status").textContent = t;
       }
-      $("saveBtn").onclick = function () {
+      $("saveBtn").onclick = 
+      /*
+        함수: 이름 없는 $("saveBtn").onclick 핸들러() — 1단계 예약 저장 버튼 클릭
+        하는 일: 입력칸 값을 읽어 예약 객체를 만들고, 선택 항목과 주소가 같으면 그 항목을 교체하고 아니면 새로 추가한 뒤 저장·다시 그리기·상태 안내를 한다. 주소에 http(s)://가 없으면 https://를 붙인다.
+        입력: 클릭 이벤트 (사용 안 함), 입력칸 값들. 출력: 없음 (items, selected, localStorage, 목록, 상태 변경). 주소가 비면 안내만 하고 종료한다.
+        주의: 오픈 시간 등 다른 필수값은 여기서 검사하지 않는다. 같은 주소면 새 항목이 아니라 기존 선택 항목이 덮어써진다.
+      */
+      function () {
         var url = $("url").value.trim();
         if (!url) {
           setStatus("네이버 예약 페이지 주소를 넣어주세요");
@@ -346,12 +494,25 @@
         render();
         setStatus("저장했어요. 자동 열기 켜기를 누르세요");
       };
+      /*
+        함수: beep()
+        하는 일: 880Hz 소리를 250ms 간격으로 세 번 내고, 가능하면 진동 패턴을 울린다.
+        입력: 없음. 출력: 없음.
+        주의: AudioContext 생성이 막히거나 실패하면 catch로 삼키고 진동만 시도한다. audioCtx는 한 번 만들어 재사용한다.
+      */
       function beep() {
         try {
           audioCtx =
             audioCtx ||
             new (window.AudioContext || window.webkitAudioContext)();
-          [0, 250, 500].forEach(function (delay) {
+          [0, 250, 500].forEach(
+          /*
+            함수: 이름 없는 [0, 250, 500].forEach 콜백(delay) — 비프음 한 번 예약
+            하는 일: 오실레이터와 게인을 만들어 delay(ms) 뒤에 880Hz 소리가 작아지며 나도록 예약한다.
+            입력: delay — 지금부터 소리 시작까지의 밀리초. 출력: 없음 (오디오 노드 예약).
+            주의: audioCtx가 먼저 만들어져 있어야 하며, 노드는 start/stop으로 한 번만 쓴다.
+          */
+          function (delay) {
             var o = audioCtx.createOscillator(),
               g = audioCtx.createGain();
             o.frequency.value = 880;
@@ -366,6 +527,12 @@
         } catch (e) {}
         if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]);
       }
+      /*
+        함수: openReservation()
+        하는 일: 선택한 예약의 주소를 열고 소리·진동과 안내 문구로 알린 뒤 타이머를 멈춘다. 미리 열어둔 대기 창이 살아 있으면 그 창을 예약 페이지로 바꾸고, 없으면 새 창을 연다.
+        입력: 없음 (전역 selected, items, armedTab 사용). 출력: 없음. 선택이 없으면 안내만 하고 종료한다.
+        주의: 새 창 열기는 브라우저 팝업 차단에 걸릴 수 있어 자동 열기에서는 미리 연 대기 창을 쓴다. 자리 선택·신청은 사용자가 직접 한다.
+      */
       function openReservation() {
         if (selected < 0 || !items[selected]) {
           setStatus("먼저 예약을 저장하세요");
@@ -383,13 +550,26 @@
         } else window.open(url, "_blank");
         stopTimer();
       }
+      /*
+        함수: stopTimer()
+        하는 일: 돌고 있는 setInterval 타이머가 있으면 멈추고 timer를 null로 되돌린다.
+        입력: 없음 (전역 timer 사용). 출력: 없음.
+        주의: 대기 창(armedTab)은 닫지 않는다.
+      */
       function stopTimer() {
         if (timer) {
           clearInterval(timer);
           timer = null;
         }
       }
-      $("armBtn").onclick = function () {
+      $("armBtn").onclick = 
+      /*
+        함수: 이름 없는 $("armBtn").onclick 핸들러() — 2단계 자동 열기 켜기 버튼 클릭
+        하는 일: 선택한 예약의 오픈 시간을 검사하고 빈 대기 창을 미리 연 뒤 beep으로 알리고, tick을 즉시 한 번 실행하고 250ms 간격 타이머를 시작한다.
+        입력: 클릭 이벤트 (사용 안 함), 전역 selected·items. 출력: 없음 (armedTab, timer, 카운트·상태 문구 변경). 선택·오픈 시간 문제면 안내만 하고 종료한다.
+        주의: 대기 창과 이 화면을 닫으면 자동 열기가 안 된다. 다시 누르면 기존 타이머는 멈추고 새 대기 창이 또 열린다.
+      */
+      function () {
         if (selected < 0 || !items[selected]) {
           setStatus("먼저 예약을 저장하세요");
           return;
@@ -414,6 +594,12 @@
         }
         beep();
         stopTimer();
+        /*
+          함수: tick() — armBtn 핸들러 안의 중첩 함수
+          하는 일: 오픈 시간까지 남은 시간을 계산해 카운트다운을 표시하고, 시간이 되면 openReservation()을 부른다.
+          입력: 없음 (클로저의 target, it 사용). 출력: 없음 (카운트·상태 문구 변경 또는 예약 열기).
+          주의: 250ms마다 불리지만 표시는 초 단위다. 남은 시간이 0 이하가 되면 openReservation이 타이머를 멈춘다.
+        */
         function tick() {
           var diff = target - Date.now();
           if (diff <= 0) {
@@ -440,14 +626,28 @@
         tick();
         timer = setInterval(tick, 250);
       };
-      $("openNowBtn").onclick = function () {
+      $("openNowBtn").onclick = 
+      /*
+        함수: 이름 없는 $("openNowBtn").onclick 핸들러() — 지금 예약 페이지 열기 버튼 클릭
+        하는 일: 선택한 예약의 주소를 새 창으로 바로 연다.
+        입력: 클릭 이벤트 (사용 안 함), 전역 selected·items. 출력: 없음. 선택이 없으면 안내만 하고 종료한다.
+        주의: 팝업 차단에 걸릴 수 있고, 타이머·대기 창 상태는 바꾸지 않는다.
+      */
+      function () {
         if (selected < 0 || !items[selected]) {
           setStatus("먼저 예약을 저장하세요");
           return;
         }
         window.open(items[selected].url, "_blank");
       };
-      $("stopBtn").onclick = function () {
+      $("stopBtn").onclick = 
+      /*
+        함수: 이름 없는 $("stopBtn").onclick 핸들러() — 자동 열기 끄기 버튼 클릭
+        하는 일: 타이머를 멈추고 카운트를 대기 중으로, 상태를 껐다는 안내로 되돌린다.
+        입력: 클릭 이벤트 (사용 안 함). 출력: 없음 (카운트·상태 문구 변경).
+        주의: 대기 창은 닫지 않으므로 창은 따로 닫아야 한다.
+      */
+      function () {
         stopTimer();
         $("count").textContent = "대기 중";
         setStatus("자동 열기를 껐어요");
