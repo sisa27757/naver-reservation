@@ -1,192 +1,460 @@
-<!DOCTYPE html>
+<!doctype html>
+<!--
+  개발자 안내: 네이버 자동 예약 도우미
+  - 이 파일 하나로 동작하는 웹앱이다. HTML(화면), CSS(모양), JavaScript(동작)가 한 파일에 있다.
+  - 맨 위 script는 원스토어 H5 SDK 연결용이고, 없어도 앱은 동작한다.
+  - 예약 목록은 브라우저 localStorage의 naver-reservations에 저장된다. 자리 선택과 신청은 사용자가 직접 한다.
+  - 동작을 바꿀 때는 아래 본문 script의 함수부터 보면 된다.
+-->
 <html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>네이버 자동 예약 도우미</title>
-<script>
-/* ONE store H5 SDK v1.2.0 (원스토어 등록 대비, 없어도 동작) */
-(function(){
-  var resolveReady;
-  var bridge={sdk:null,initialized:false,gameReady:new Promise(function(r){resolveReady=r}),markGameReady:function(){resolveReady()}};
-  window.__onestoreBridge=bridge;
-  setTimeout(function(){resolveReady()},30000);
-  import("https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js")
-  .then(function(mod){
-    var sdk=mod.createSDK(); bridge.sdk=sdk;
-    sdk.on("pause",function(){}); sdk.on("resume",function(){}); sdk.on("exit",function(){});
-    if(sdk.onBackPressed)sdk.onBackPressed(function(){return false});
-    return sdk.initializeAsync().then(function(info){
-      if(info&&info.err)return;
-      bridge.initialized=true; sdk.setLoadingProgress(50);
-      return bridge.gameReady.then(function(){
-        sdk.setLoadingProgress(100);
-        return sdk.startGameAsync().catch(function(){});
-      });
-    });
-  }).catch(function(){});
-})();
-</script>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f4f5f7;color:#191919;display:flex;justify-content:center;letter-spacing:-.02em}
-#app{width:100%;max-width:520px;min-height:100dvh;padding:20px 16px;display:flex;flex-direction:column;gap:16px;background:#fff}
-h1{font-size:24px;margin:0;font-weight:800}
-.note{color:#6b7280;font-size:14px;line-height:1.55}
-.card{display:flex;flex-direction:column;gap:10px}
-.card+.card{border-top:1px solid #eceef1;padding-top:16px}
-label{font-size:13px;color:#6b7280;font-weight:600}
-input,select{width:100%;background:#f2f3f5;color:#191919;border:0;border-radius:12px;padding:13px 14px;font-size:16px;outline:none;font-family:inherit}
-input:focus{background:#e9ebef}
-.row{display:flex;gap:8px}.row>*{flex:1}
-button{border:0;border-radius:12px;padding:14px 10px;font-size:16px;font-weight:700;font-family:inherit}
-.green{background:#03c75a;color:#fff}
-.sub{background:#f2f3f5;color:#191919}
-.red{background:#fff;color:#e5484d;border:1px solid #f3c2c4}
-#count{text-align:center;font-size:36px;font-weight:800;min-height:46px}
-#status{text-align:center;color:#6b7280;font-size:15px;line-height:1.5}
-.item{background:#f7f8fa;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
-.item b{font-size:17px}
-.item span{color:#6b7280;font-size:14px;word-break:break-all;line-height:1.5}
-</style>
-</head>
-<body>
-<div id="app">
-  <h1>네이버 자동 예약 도우미</h1>
-  <div class="note">오픈 시간이 되면 네이버 예약 페이지를 열어드려요. 자리 선택과 신청은 네이버 페이지에서 직접 해주세요.</div>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <title>네이버 자동 예약 도우미</title>
+    <script>
+      /* ONE store H5 SDK v1.2.0 (원스토어 등록 대비, 없어도 동작) */
+      (function () {
+        var resolveReady;
+        var bridge = {
+          sdk: null,
+          initialized: false,
+          gameReady: new Promise(function (r) {
+            resolveReady = r;
+          }),
+          markGameReady: function () {
+            resolveReady();
+          },
+        };
+        window.__onestoreBridge = bridge;
+        setTimeout(function () {
+          resolveReady();
+        }, 30000);
+        import("https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js")
+          .then(function (mod) {
+            var sdk = mod.createSDK();
+            bridge.sdk = sdk;
+            sdk.on("pause", function () {});
+            sdk.on("resume", function () {});
+            sdk.on("exit", function () {});
+            if (sdk.onBackPressed)
+              sdk.onBackPressed(function () {
+                return false;
+              });
+            return sdk.initializeAsync().then(function (info) {
+              if (info && info.err) return;
+              bridge.initialized = true;
+              sdk.setLoadingProgress(50);
+              return bridge.gameReady.then(function () {
+                sdk.setLoadingProgress(100);
+                return sdk.startGameAsync().catch(function () {});
+              });
+            });
+          })
+          .catch(function () {});
+      })();
+    </script>
+    <!-- 화면 모양 (CSS) -->
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        margin: 0;
+        font-family:
+          "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+        background: #f4f5f7;
+        color: #191919;
+        display: flex;
+        justify-content: center;
+        letter-spacing: -0.02em;
+      }
+      #app {
+        width: 100%;
+        max-width: 520px;
+        min-height: 100dvh;
+        padding: 20px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        background: #fff;
+      }
+      h1 {
+        font-size: 24px;
+        margin: 0;
+        font-weight: 800;
+      }
+      .note {
+        color: #6b7280;
+        font-size: 14px;
+        line-height: 1.55;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .card + .card {
+        border-top: 1px solid #eceef1;
+        padding-top: 16px;
+      }
+      label {
+        font-size: 13px;
+        color: #6b7280;
+        font-weight: 600;
+      }
+      input,
+      select {
+        width: 100%;
+        background: #f2f3f5;
+        color: #191919;
+        border: 0;
+        border-radius: 12px;
+        padding: 13px 14px;
+        font-size: 16px;
+        outline: none;
+        font-family: inherit;
+      }
+      input:focus {
+        background: #e9ebef;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      .row > * {
+        flex: 1;
+      }
+      button {
+        border: 0;
+        border-radius: 12px;
+        padding: 14px 10px;
+        font-size: 16px;
+        font-weight: 700;
+        font-family: inherit;
+      }
+      .green {
+        background: #03c75a;
+        color: #fff;
+      }
+      .sub {
+        background: #f2f3f5;
+        color: #191919;
+      }
+      .red {
+        background: #fff;
+        color: #e5484d;
+        border: 1px solid #f3c2c4;
+      }
+      #count {
+        text-align: center;
+        font-size: 36px;
+        font-weight: 800;
+        min-height: 46px;
+      }
+      #status {
+        text-align: center;
+        color: #6b7280;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      .item {
+        background: #f7f8fa;
+        border-radius: 14px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .item b {
+        font-size: 17px;
+      }
+      .item span {
+        color: #6b7280;
+        font-size: 14px;
+        word-break: break-all;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <h1>네이버 자동 예약 도우미</h1>
+      <div class="note">
+        오픈 시간이 되면 네이버 예약 페이지를 열어드려요. 자리 선택과 신청은
+        네이버 페이지에서 직접 해주세요.
+      </div>
 
-  <div class="card">
-    <label>1단계 · 예약 이름 *</label>
-    <input id="name" placeholder="예: 서울광장 스케이트">
-    <label>네이버 예약 페이지 주소 *</label>
-    <div class="note">네이버 예약 페이지를 열고 주소창을 복사해서 붙여넣으세요.</div>
-    <input id="url" placeholder="https://booking.naver.com/...">
-    <div class="row">
-      <div><label>가고 싶은 날짜</label><input id="date" type="date"></div>
-      <div><label>가고 싶은 시간</label><input id="time" type="time"></div>
-    </div>
-    <div class="row">
-      <div><label>인원·매수 (메모용)</label><input id="people" type="number" min="1" value="2"></div>
-      <div><label>예약이 열리는 날짜·시간 *</label><input id="openAt" type="datetime-local"></div>
-    </div>
-    <button class="green" id="saveBtn">1단계 · 예약 저장</button>
-  </div>
+      <div class="card">
+        <label>1단계 · 예약 이름 *</label>
+        <input id="name" placeholder="예: 서울광장 스케이트" />
+        <label>네이버 예약 페이지 주소 *</label>
+        <div class="note">
+          네이버 예약 페이지를 열고 주소창을 복사해서 붙여넣으세요.
+        </div>
+        <input id="url" placeholder="https://booking.naver.com/..." />
+        <div class="row">
+          <div>
+            <label>가고 싶은 날짜</label><input id="date" type="date" />
+          </div>
+          <div>
+            <label>가고 싶은 시간</label><input id="time" type="time" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>인원·매수 (메모용)</label
+            ><input id="people" type="number" min="1" value="2" />
+          </div>
+          <div>
+            <label>예약이 열리는 날짜·시간 *</label
+            ><input id="openAt" type="datetime-local" />
+          </div>
+        </div>
+        <button class="green" id="saveBtn">1단계 · 예약 저장</button>
+      </div>
 
-  <div class="card">
-    <div id="count">대기 중</div>
-    <div id="status">예약을 저장하고 아래 버튼을 누르세요</div>
-    <div class="note">⚠ 자동 열기를 켜면 빈 창이 하나 열려요. 그 창과 이 화면을 닫지 마세요.</div>
-    <button class="green" id="armBtn">2단계 · 자동 열기 켜기</button>
-    <div class="row">
-      <button class="sub" id="openNowBtn">지금 예약 페이지 열기</button>
-      <button class="red" id="stopBtn">자동 열기 끄기</button>
-    </div>
-    <div class="note">오픈 시간이 되면 빈 창이 예약 페이지로 바뀌고 소리와 진동으로 알려줘요.</div>
-  </div>
+      <div class="card">
+        <div id="count">대기 중</div>
+        <div id="status">예약을 저장하고 아래 버튼을 누르세요</div>
+        <div class="note">
+          ⚠ 자동 열기를 켜면 빈 창이 하나 열려요. 그 창과 이 화면을 닫지 마세요.
+        </div>
+        <button class="green" id="armBtn">2단계 · 자동 열기 켜기</button>
+        <div class="row">
+          <button class="sub" id="openNowBtn">지금 예약 페이지 열기</button>
+          <button class="red" id="stopBtn">자동 열기 끄기</button>
+        </div>
+        <div class="note">
+          오픈 시간이 되면 빈 창이 예약 페이지로 바뀌고 소리와 진동으로
+          알려줘요.
+        </div>
+      </div>
 
-  <div class="card">
-    <b style="font-size:20px">저장한 예약</b>
-    <div id="list"></div>
-  </div>
-</div>
-<script>
-var items=[];
-try{items=JSON.parse(localStorage.getItem("naver-reservations")||"[]")}catch(e){items=[]}
-var selected=items.length?0:-1;
-var timer=null,armedTab=null,audioCtx=null;
-function $(id){return document.getElementById(id)}
-function save(){try{localStorage.setItem("naver-reservations",JSON.stringify(items))}catch(e){}}
-function render(){
-  var list=$("list");list.innerHTML="";
-  if(!items.length){list.innerHTML='<div class="note">아직 저장한 예약이 없어요</div>';return}
-  items.forEach(function(it,i){
-    var div=document.createElement("div");div.className="item";
-    var b=document.createElement("b");b.textContent=(i===selected?"▶ ":"")+(it.name||"예약");
-    var s=document.createElement("span");
-    s.textContent=(it.date||"")+" "+(it.time||"")+" · "+it.people+"명 · 오픈 "+(it.openAt?it.openAt.replace("T"," "):"미정")+"\n"+it.url;
-    var row=document.createElement("div");row.className="row";
-    var pick=document.createElement("button");pick.className="sub";pick.textContent="선택";
-    pick.onclick=function(){selected=i;fill(it);render();setStatus("선택했어요: "+(it.name||"예약"))};
-    var del=document.createElement("button");del.className="red";del.textContent="삭제";
-    del.onclick=function(){items.splice(i,1);selected=items.length?0:-1;save();render()};
-    row.appendChild(pick);row.appendChild(del);
-    div.appendChild(b);div.appendChild(s);div.appendChild(row);
-    list.appendChild(div);
-  });
-}
-function fill(it){
-  $("name").value=it.name||"";$("url").value=it.url||"";
-  $("date").value=it.date||"";$("time").value=it.time||"";
-  $("people").value=it.people||2;$("openAt").value=it.openAt||"";
-}
-function setStatus(t){$("status").textContent=t}
-$("saveBtn").onclick=function(){
-  var url=$("url").value.trim();
-  if(!url){setStatus("네이버 예약 페이지 주소를 넣어주세요");return}
-  if(!/^https?:\/\//.test(url))url="https://"+url;
-  var it={name:$("name").value.trim(),url:url,date:$("date").value,time:$("time").value,
-    people:Number($("people").value||1),openAt:$("openAt").value};
-  if(selected>=0&&items[selected]&&items[selected].url===url)items[selected]=it;
-  else{items.push(it);selected=items.length-1}
-  save();render();
-  setStatus("저장했어요. 자동 열기 켜기를 누르세요");
-};
-function beep(){
-  try{
-    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
-    [0,250,500].forEach(function(delay){
-      var o=audioCtx.createOscillator(),g=audioCtx.createGain();
-      o.frequency.value=880;o.connect(g);g.connect(audioCtx.destination);
-      var t=audioCtx.currentTime+delay/1000;
-      g.gain.setValueAtTime(0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.22);
-      o.start(t);o.stop(t+0.25);
-    });
-  }catch(e){}
-  if(navigator.vibrate)navigator.vibrate([300,150,300,150,500]);
-}
-function openReservation(){
-  if(selected<0||!items[selected]){setStatus("먼저 예약을 저장하세요");return}
-  var url=items[selected].url;
-  beep();
-  $("count").textContent="지금 예약하세요!";
-  setStatus("예약 페이지를 열었어요. 날짜·시간·인원을 고르고 예약 신청을 누르세요");
-  if(armedTab&&!armedTab.closed){armedTab.location.href=url;armedTab.focus()}
-  else window.open(url,"_blank");
-  stopTimer();
-}
-function stopTimer(){if(timer){clearInterval(timer);timer=null}}
-$("armBtn").onclick=function(){
-  if(selected<0||!items[selected]){setStatus("먼저 예약을 저장하세요");return}
-  var it=items[selected];
-  if(!it.openAt){setStatus("오픈 시간을 넣어주세요");return}
-  var target=new Date(it.openAt).getTime();
-  if(isNaN(target)){setStatus("오픈 시간이 잘못됐어요");return}
-  armedTab=window.open("about:blank","_blank");
-  if(armedTab){
-    try{armedTab.document.write("<title>예약 대기 중</title><body style='font-family:sans-serif;text-align:center;padding-top:40vh'><h1>예약 대기 중</h1><p>이 창을 닫지 마세요. 오픈 시간이 되면 예약 페이지로 바뀝니다.</p></body>")}catch(e){}
-  }
-  beep();
-  stopTimer();
-  function tick(){
-    var diff=target-Date.now();
-    if(diff<=0){openReservation();return}
-    var sec=Math.floor(diff/1000);
-    var d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;
-    $("count").textContent=(d?d+"일 ":"")+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
-    setStatus((it.name||"예약")+" 오픈까지 기다리는 중이에요. 이 화면과 대기 창을 닫지 마세요");
-  }
-  tick();timer=setInterval(tick,250);
-};
-$("openNowBtn").onclick=function(){
-  if(selected<0||!items[selected]){setStatus("먼저 예약을 저장하세요");return}
-  window.open(items[selected].url,"_blank");
-};
-$("stopBtn").onclick=function(){
-  stopTimer();$("count").textContent="대기 중";setStatus("자동 열기를 껐어요");
-};
-if(selected>=0)fill(items[selected]);
-render();
-if(window.__onestoreBridge)window.__onestoreBridge.markGameReady();
-</script>
-</body>
+      <div class="card">
+        <b style="font-size: 20px">저장한 예약</b>
+        <div id="list"></div>
+      </div>
+    </div>
+    <!-- 앱 동작 (JavaScript) -->
+    <script>
+      var items = [];
+      try {
+        items = JSON.parse(localStorage.getItem("naver-reservations") || "[]");
+      } catch (e) {
+        items = [];
+      }
+      var selected = items.length ? 0 : -1;
+      var timer = null,
+        armedTab = null,
+        audioCtx = null;
+      function $(id) {
+        return document.getElementById(id);
+      }
+      function save() {
+        try {
+          localStorage.setItem("naver-reservations", JSON.stringify(items));
+        } catch (e) {}
+      }
+      function render() {
+        var list = $("list");
+        list.innerHTML = "";
+        if (!items.length) {
+          list.innerHTML = '<div class="note">아직 저장한 예약이 없어요</div>';
+          return;
+        }
+        items.forEach(function (it, i) {
+          var div = document.createElement("div");
+          div.className = "item";
+          var b = document.createElement("b");
+          b.textContent = (i === selected ? "▶ " : "") + (it.name || "예약");
+          var s = document.createElement("span");
+          s.textContent =
+            (it.date || "") +
+            " " +
+            (it.time || "") +
+            " · " +
+            it.people +
+            "명 · 오픈 " +
+            (it.openAt ? it.openAt.replace("T", " ") : "미정") +
+            "\n" +
+            it.url;
+          var row = document.createElement("div");
+          row.className = "row";
+          var pick = document.createElement("button");
+          pick.className = "sub";
+          pick.textContent = "선택";
+          pick.onclick = function () {
+            selected = i;
+            fill(it);
+            render();
+            setStatus("선택했어요: " + (it.name || "예약"));
+          };
+          var del = document.createElement("button");
+          del.className = "red";
+          del.textContent = "삭제";
+          del.onclick = function () {
+            items.splice(i, 1);
+            selected = items.length ? 0 : -1;
+            save();
+            render();
+          };
+          row.appendChild(pick);
+          row.appendChild(del);
+          div.appendChild(b);
+          div.appendChild(s);
+          div.appendChild(row);
+          list.appendChild(div);
+        });
+      }
+      function fill(it) {
+        $("name").value = it.name || "";
+        $("url").value = it.url || "";
+        $("date").value = it.date || "";
+        $("time").value = it.time || "";
+        $("people").value = it.people || 2;
+        $("openAt").value = it.openAt || "";
+      }
+      function setStatus(t) {
+        $("status").textContent = t;
+      }
+      $("saveBtn").onclick = function () {
+        var url = $("url").value.trim();
+        if (!url) {
+          setStatus("네이버 예약 페이지 주소를 넣어주세요");
+          return;
+        }
+        if (!/^https?:\/\//.test(url)) url = "https://" + url;
+        var it = {
+          name: $("name").value.trim(),
+          url: url,
+          date: $("date").value,
+          time: $("time").value,
+          people: Number($("people").value || 1),
+          openAt: $("openAt").value,
+        };
+        if (selected >= 0 && items[selected] && items[selected].url === url)
+          items[selected] = it;
+        else {
+          items.push(it);
+          selected = items.length - 1;
+        }
+        save();
+        render();
+        setStatus("저장했어요. 자동 열기 켜기를 누르세요");
+      };
+      function beep() {
+        try {
+          audioCtx =
+            audioCtx ||
+            new (window.AudioContext || window.webkitAudioContext)();
+          [0, 250, 500].forEach(function (delay) {
+            var o = audioCtx.createOscillator(),
+              g = audioCtx.createGain();
+            o.frequency.value = 880;
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            var t = audioCtx.currentTime + delay / 1000;
+            g.gain.setValueAtTime(0.25, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+            o.start(t);
+            o.stop(t + 0.25);
+          });
+        } catch (e) {}
+        if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 500]);
+      }
+      function openReservation() {
+        if (selected < 0 || !items[selected]) {
+          setStatus("먼저 예약을 저장하세요");
+          return;
+        }
+        var url = items[selected].url;
+        beep();
+        $("count").textContent = "지금 예약하세요!";
+        setStatus(
+          "예약 페이지를 열었어요. 날짜·시간·인원을 고르고 예약 신청을 누르세요",
+        );
+        if (armedTab && !armedTab.closed) {
+          armedTab.location.href = url;
+          armedTab.focus();
+        } else window.open(url, "_blank");
+        stopTimer();
+      }
+      function stopTimer() {
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+      }
+      $("armBtn").onclick = function () {
+        if (selected < 0 || !items[selected]) {
+          setStatus("먼저 예약을 저장하세요");
+          return;
+        }
+        var it = items[selected];
+        if (!it.openAt) {
+          setStatus("오픈 시간을 넣어주세요");
+          return;
+        }
+        var target = new Date(it.openAt).getTime();
+        if (isNaN(target)) {
+          setStatus("오픈 시간이 잘못됐어요");
+          return;
+        }
+        armedTab = window.open("about:blank", "_blank");
+        if (armedTab) {
+          try {
+            armedTab.document.write(
+              "<title>예약 대기 중</title><body style='font-family:sans-serif;text-align:center;padding-top:40vh'><h1>예약 대기 중</h1><p>이 창을 닫지 마세요. 오픈 시간이 되면 예약 페이지로 바뀝니다.</p></body>",
+            );
+          } catch (e) {}
+        }
+        beep();
+        stopTimer();
+        function tick() {
+          var diff = target - Date.now();
+          if (diff <= 0) {
+            openReservation();
+            return;
+          }
+          var sec = Math.floor(diff / 1000);
+          var d = Math.floor(sec / 86400),
+            h = Math.floor((sec % 86400) / 3600),
+            m = Math.floor((sec % 3600) / 60),
+            s = sec % 60;
+          $("count").textContent =
+            (d ? d + "일 " : "") +
+            String(h).padStart(2, "0") +
+            ":" +
+            String(m).padStart(2, "0") +
+            ":" +
+            String(s).padStart(2, "0");
+          setStatus(
+            (it.name || "예약") +
+              " 오픈까지 기다리는 중이에요. 이 화면과 대기 창을 닫지 마세요",
+          );
+        }
+        tick();
+        timer = setInterval(tick, 250);
+      };
+      $("openNowBtn").onclick = function () {
+        if (selected < 0 || !items[selected]) {
+          setStatus("먼저 예약을 저장하세요");
+          return;
+        }
+        window.open(items[selected].url, "_blank");
+      };
+      $("stopBtn").onclick = function () {
+        stopTimer();
+        $("count").textContent = "대기 중";
+        setStatus("자동 열기를 껐어요");
+      };
+      if (selected >= 0) fill(items[selected]);
+      render();
+      if (window.__onestoreBridge) window.__onestoreBridge.markGameReady();
+    </script>
+  </body>
 </html>
