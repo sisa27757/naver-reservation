@@ -56,30 +56,32 @@ button{border:0;border-radius:12px;padding:14px 10px;font-size:16px;font-weight:
   <div class="note">오픈 시간이 되면 네이버 예약 페이지를 열어드려요. 자리 선택과 신청은 네이버 페이지에서 직접 해주세요.</div>
 
   <div class="card">
-    <label>예약 이름</label>
+    <label>1단계 · 예약 이름 *</label>
     <input id="name" placeholder="예: 서울광장 스케이트">
-    <label>네이버 예약 페이지 주소</label>
+    <label>네이버 예약 페이지 주소 *</label>
+    <div class="note">네이버 예약 페이지를 열고 주소창을 복사해서 붙여넣으세요.</div>
     <input id="url" placeholder="https://booking.naver.com/...">
     <div class="row">
-      <div><label>예약 날짜</label><input id="date" type="date"></div>
-      <div><label>예약 시간</label><input id="time" type="time"></div>
+      <div><label>가고 싶은 날짜</label><input id="date" type="date"></div>
+      <div><label>가고 싶은 시간</label><input id="time" type="time"></div>
     </div>
     <div class="row">
-      <div><label>인원·매수</label><input id="people" type="number" min="1" value="2"></div>
-      <div><label>오픈 시간</label><input id="openAt" type="datetime-local"></div>
+      <div><label>인원·매수 (메모용)</label><input id="people" type="number" min="1" value="2"></div>
+      <div><label>예약이 열리는 날짜·시간 *</label><input id="openAt" type="datetime-local"></div>
     </div>
-    <button class="green" id="saveBtn">예약 저장</button>
+    <button class="green" id="saveBtn">1단계 · 예약 저장</button>
   </div>
 
   <div class="card">
     <div id="count">대기 중</div>
     <div id="status">예약을 저장하고 아래 버튼을 누르세요</div>
-    <button class="green" id="armBtn">자동 열기 켜기</button>
+    <div class="note">⚠ 자동 열기를 켜면 빈 창이 하나 열려요. 그 창과 이 화면을 닫지 마세요.</div>
+    <button class="green" id="armBtn">2단계 · 자동 열기 켜기</button>
     <div class="row">
       <button class="sub" id="openNowBtn">지금 예약 페이지 열기</button>
       <button class="red" id="stopBtn">자동 열기 끄기</button>
     </div>
-    <div class="note">자동 열기를 켜면 빈 창이 하나 열려요. 그 창을 닫지 마세요. 오픈 시간이 되면 그 창이 예약 페이지로 바뀌고, 소리와 진동으로 알려줘요. 이 화면도 켜두세요.</div>
+    <div class="note">오픈 시간이 되면 빈 창이 예약 페이지로 바뀌고 소리와 진동으로 알려줘요.</div>
   </div>
 
   <div class="card">
