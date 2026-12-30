@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  개발자 안내: 네이버 자동 예약 도우미
+  개발자 안내: 웹 예약 도우미
   - 이 파일 하나로 동작하는 웹앱이다. HTML(화면), CSS(모양), JavaScript(동작)가 한 파일에 있다.
   - 맨 위 script는 원스토어 H5 SDK 연결용이고, 없어도 앱은 동작한다.
   - 예약 목록은 브라우저 localStorage의 naver-reservations에 저장된다. 자리 선택과 신청은 사용자가 직접 한다.
@@ -13,7 +13,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
     />
-    <title>네이버 자동 예약 도우미</title>
+    <title>웹 예약 도우미</title>
     <script>
       /* ONE store H5 SDK v1.2.0 (원스토어 등록 대비, 없어도 동작) */
       (function () {
@@ -31,7 +31,7 @@
         window.__onestoreBridge = bridge;
         setTimeout(function () {
           resolveReady();
-        }, 30000);
+        }, 3000);
         import("https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js")
           .then(function (mod) {
             var sdk = mod.createSDK();
@@ -182,18 +182,18 @@
   </head>
   <body>
     <div id="app">
-      <h1>네이버 자동 예약 도우미</h1>
+      <h1>웹 예약 도우미</h1>
       <div class="note">
-        오픈 시간이 되면 네이버 예약 페이지를 열어드려요. 자리 선택과 신청은
-        네이버 페이지에서 직접 해주세요.
+        오픈 시간이 되면 예약 페이지를 열어드려요. 자리 선택과 신청은
+        예약 페이지에서 직접 해주세요.
       </div>
 
       <div class="card">
         <label>1단계 · 예약 이름 *</label>
         <input id="name" placeholder="예: 서울광장 스케이트" />
-        <label>네이버 예약 페이지 주소 *</label>
+        <label>예약 페이지 주소 *</label>
         <div class="note">
-          네이버 예약 페이지를 열고 주소창을 복사해서 붙여넣으세요.
+          예약 페이지를 열고 주소창을 복사해서 붙여넣으세요.
         </div>
         <input id="url" placeholder="https://booking.naver.com/..." />
         <div class="row">
@@ -324,7 +324,7 @@
       $("saveBtn").onclick = function () {
         var url = $("url").value.trim();
         if (!url) {
-          setStatus("네이버 예약 페이지 주소를 넣어주세요");
+          setStatus("예약 페이지 주소를 넣어주세요");
           return;
         }
         if (!/^https?:\/\//.test(url)) url = "https://" + url;
