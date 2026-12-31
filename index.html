@@ -308,7 +308,7 @@
         };
         var day = ($("openAt").value || "").slice(0, 10);
         var dup = items.some(function (x) { return x.url === url && (x.openAt || "").slice(0, 10) === day; });
-        if (dup) { alert("보안상 안됩니다"); setStatus("보안상 안됩니다"); return; }
+        if (dup) { var m=document.getElementById("alertModal"); if(m)m.style.display="flex"; setStatus("보안상 안됩니다"); return; }
         if (selected >= 0 && items[selected] && items[selected].url === url)
           items[selected] = it;
         else {
@@ -381,7 +381,7 @@
         if (armedTab) {
           try {
             armedTab.document.write(
-              "<title>예약 대기 중</title><body style='font-family:sans-serif;text-align:center;padding-top:40vh'><h1>예약 대기 중</h1><p>이 창을 닫지 마세요. 오픈 시간이 되면 예약 페이지로 바뀝니다.</p></body>",
+              "<title>예약 대기 중</title><body style='font-family:sans-serif;text-align:center;padding-top:40vh'><h1>예약 대기 중</h1><p>이 창을 닫지 마세요. 오픈 시간이 되면 예약 페이지로 바뀝니다.</p><div id="alertModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99;align-items:center;justify-content:center"><div style="background:#fff;padding:20px;border-radius:12px;width:85%;max-width:360px;text-align:center"><b>보안상 안됩니다</b><br><br><button onclick="document.getElementById('alertModal').style.display='none'" style="width:100%;padding:14px;color:red">확인</button></div></div></body>",
             );
           } catch (e) {}
         }
@@ -429,5 +429,5 @@
       render();
       if (window.__onestoreBridge) window.__onestoreBridge.markGameReady();
     </script>
-  </body>
+  <div id="alertModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99;align-items:center;justify-content:center"><div style="background:#fff;padding:20px;border-radius:12px;width:85%;max-width:360px;text-align:center"><b>보안상 안됩니다</b><br><br><button onclick="document.getElementById('alertModal').style.display='none'" style="width:100%;padding:14px;color:red">확인</button></div></div></body>
 </html>
