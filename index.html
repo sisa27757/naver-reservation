@@ -341,7 +341,7 @@
         }
         var url = items[selected].url;
         beep();
-        $("count").textContent = "지금 예약하세요!";
+        ($("count")||{}).textContent = "지금 예약하세요!";
         setStatus(
           "예약 페이지를 열었어요. 날짜·시간·인원을 고르고 예약 신청을 누르세요",
         );
@@ -393,7 +393,7 @@
             h = Math.floor((sec % 86400) / 3600),
             m = Math.floor((sec % 3600) / 60),
             s = sec % 60;
-          $("count").textContent =
+          ($("count")||{}).textContent =
             (d ? d + "일 " : "") +
             String(h).padStart(2, "0") +
             ":" +
@@ -408,16 +408,16 @@
         tick();
         timer = setInterval(tick, 250);
       };
-      $("openNowBtn").onclick = function () {
+      var o=$("openNowBtn"); if(o)o.onclick = function () {
         if (selected < 0 || !items[selected]) {
           setStatus("먼저 예약을 저장하세요");
           return;
         }
         window.open(items[selected].url, "_blank");
       };
-      $("stopBtn").onclick = function () {
+      var st=$("stopBtn"); if(st)st.onclick = function () {
         stopTimer();
-        $("count").textContent = "대기 중";
+        ($("count")||{}).textContent = "대기 중";
         setStatus("자동 열기를 껐어요");
       };
       if (selected >= 0) fill(items[selected]);
