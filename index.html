@@ -281,9 +281,9 @@
       function fill(it) {
         $("name").value = it.name || "";
         $("url").value = it.url || "";
-        $("date").value = it.date || "";
-        $("time").value = it.time || "";
-        $("people").value = it.people || 2;
+        
+        
+        
         $("openAt").value = it.openAt || "";
       }
       function setStatus(t) {
@@ -299,9 +299,9 @@
         var it = {
           name: $("name").value.trim(),
           url: url,
-          date: $("date").value,
-          time: $("time").value,
-          people: Number($("people").value || 1),
+          date: "",
+          time: "",
+          people: 2,
           openAt: $("openAt").value,
         };
         if (selected >= 0 && items[selected] && items[selected].url === url)
