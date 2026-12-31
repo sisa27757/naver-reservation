@@ -307,9 +307,9 @@
           openAt: $("openAt").value, auto: $("autoCheck") ? $("autoCheck").checked : false,
         };
         var day = ($("openAt").value || "").slice(0, 10);
-        var dup = items.some(function (x) { return x.url === url && (x.openAt || "").slice(0, 10) === day; });
+        var dup = items.some(function (x, i) { return i !== selected && x.url === url && (x.openAt || "").slice(0, 10) === day; });
         if (dup) { var m=document.getElementById("alertModal"); if(m)m.style.display="flex"; setStatus("URL기준 1일 1회 만 가능합니다"); return; }
-        if (selected >= 0 && items[selected] && items[selected].url === url)
+        if (selected >= 0 && items[selected])
           items[selected] = it;
         else {
           items.push(it);
