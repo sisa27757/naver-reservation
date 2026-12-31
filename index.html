@@ -246,11 +246,12 @@
             " " +
             (it.time || "") +
             " · " +
-            it.people +
-            "명 · 오픈 " +
+            "오픈 " +
             (it.openAt ? it.openAt.replace("T", " ") : "미정") +
             "\n" +
-            it.url;
+            it.url +
+            "\n자동으로 열기 " +
+            (it.auto ? "켬" : "끔");
           var row = document.createElement("div");
           row.className = "row";
           var pick = document.createElement("button");
@@ -303,7 +304,7 @@
           date: "",
           time: "",
           people: 2,
-          openAt: $("openAt").value,
+          openAt: $("openAt").value, auto: $("autoCheck") ? $("autoCheck").checked : false,
         };
         if (selected >= 0 && items[selected] && items[selected].url === url)
           items[selected] = it;
