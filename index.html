@@ -197,34 +197,9 @@
         </div>
         <input id="url" placeholder="https://booking.naver.com/..." />
         
-        <div class="row">
-          <div>
-            <label>인원·매수 (메모용)</label
-            ><input id="people" type="number" min="1" value="2" />
-          </div>
-          <div>
-            <label>이 시간에 자동으로 열려요 *</label
-            ><input id="openAt" type="datetime-local" />
-          </div>
-        </div>
+        <label>날짜와 시간</label><input id="openAt" type="datetime-local" />
         <button class="green" id="saveBtn">예약 저장</button>
         <label><input type="checkbox" id="autoCheck" style="width:auto"> 자동으로 열기</label>
-      </div>
-
-      <div class="card">
-        <div id="count">대기 중</div>
-        <div id="status">예약을 저장하고 아래 버튼을 누르세요</div>
-        <div class="note">
-          ⚠ 자동 열기를 켜면 빈 창이 하나 열려요. 그 창과 이 화면을 닫지 마세요.
-        </div>
-        <div class="row">
-          <button class="sub" id="openNowBtn">지금 예약 페이지 열기</button>
-          <button class="red" id="stopBtn">자동 열기 끄기</button>
-        </div>
-        <div class="note">
-          오픈 시간이 되면 빈 창이 예약 페이지로 바뀌고 소리와 진동으로
-          알려줘요.
-        </div>
       </div>
 
       <div class="card">
