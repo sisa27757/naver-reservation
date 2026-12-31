@@ -312,7 +312,7 @@
         }
         save();
         render();
-        setStatus("저장했어요. 자동 열기 켜기를 누르세요");
+        setStatus("저장했어요"); if($("autoCheck")&&$("autoCheck").checked){var b=$("armBtn"); if(b)b.click();}
       };
       function beep() {
         try {
