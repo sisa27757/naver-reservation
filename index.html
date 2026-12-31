@@ -307,7 +307,7 @@
           openAt: $("openAt").value, auto: $("autoCheck") ? $("autoCheck").checked : false,
         };
         var day = ($("openAt").value || "").slice(0, 10);
-        var dup = items.some(function (x, i) { return i !== selected && x.url === url && (x.openAt || "").slice(0, 10) === day; });
+        var dup = items.some(function (x) { return x.url === url && (x.openAt || "").slice(0, 10) === day; });
         if (dup) { alert("보안상 안됩니다"); setStatus("보안상 안됩니다"); return; }
         if (selected >= 0 && items[selected] && items[selected].url === url)
           items[selected] = it;
