@@ -357,7 +357,7 @@
           timer = null;
         }
       }
-      $("armBtn").onclick = function () {
+      var armBtn=$("armBtn"); if(armBtn) armBtn.onclick = function () {
         if (selected < 0 || !items[selected]) {
           setStatus("먼저 예약을 저장하세요");
           return;
