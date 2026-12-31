@@ -312,7 +312,7 @@
         }
         save();
         render();
-        setStatus("저장했어요"); if($("autoCheck")&&$("autoCheck").checked){var b=$("armBtn"); if(b)b.click();}
+        setStatus("저장했어요"); if($("autoCheck")&&$("autoCheck").checked){armAuto();}
       };
       function beep() {
         try {
@@ -357,7 +357,7 @@
           timer = null;
         }
       }
-      var armBtn=$("armBtn"); if(armBtn) armBtn.onclick = function () {
+      function armAuto() {
         if (selected < 0 || !items[selected]) {
           setStatus("먼저 예약을 저장하세요");
           return;
