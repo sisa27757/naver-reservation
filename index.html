@@ -286,7 +286,7 @@
         
         
         
-        $("openAt").value = it.openAt || "";
+        $("openAt").value = it.openAt || ""; if($("autoCheck"))$("autoCheck").checked=!!it.auto;
       }
       function setStatus(t) {
         var e=$("status"); if(e)e.textContent=t;
